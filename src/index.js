@@ -148,14 +148,53 @@ async function playRaceEngine(character1, character2){
         if (block === "Confronto"){
             let powerResult1 = diceResult1 + character1.power;
             let powerResult2 = diceResult2 + character2.power;
+
+            console.log(`${character1.name} confrontou com ${character2.name}!🥊`);
+
+            await logRollResult(
+                character1.name, 
+                "power", 
+                diceResult1, 
+                character1.power
+            );
+
+            await logRollResult(
+                character2.name, 
+                "power", 
+                diceResult2, 
+                character2.power
+            );
+
+            character2.score -= powerResult1 > powerResult2 && character2.score > 0 ? 1 : 0; // jogador 1 ganha a rodada, jogador 2 perde um ponto se tiver pontos para perder
+            character1.score -= powerResult2 > powerResult1 && character1.score > 0 ? 1 : 0; 
+
+            console.log(powerResult1 === powerResult2 ? "Confronto empatado! Ninguém ganha ou perde pontos. \n" : "");
+            
+            // if(powerResult1 > powerResult2){
+            //     if (character2.score > 0){ // só pode perder pontos se tiver pontos para perder
+            //         character2.score--; // jogador 1 ganha a rodada, jogador 2 perde um ponto
+            //     }
+            // }
+            // if(powerResult2 > powerResult1){
+            //     if (character1.score > 0){ 
+            //         character1.score--; 
+            //     }
+            // }
+            // if(powerResult1 === powerResult2){
+            //     console.log("Empate no confronto! Ninguém ganha ou perde pontos. \n");
+            // }
         }
 
+        // verificando o vencedor da rodada
         if (finalTestSkill1 > finalTestSkill2){
             console.log(`${character1.name} marcou um ponto!`);
             character1.score++;
         } else if (finalTestSkill2 > finalTestSkill1){
-            console.log()
+            console.log(`${character2.name} marcou um ponto!`);
+            character2.score++;
         }
+
+        console.log('----------------------------------- \n');
     }
 }
 
