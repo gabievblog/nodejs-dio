@@ -88,6 +88,16 @@ async function logRollResult(characterName, block, diceResult, attribute){
     console.log(`${characterName} 🎲 rolou um dado de ${block} ${diceResult} + ${attribute} = ${diceResult + attribute} \n`);
 }
 
+// sorteando o tipo de penalidade do confronto
+async function getRandomPenalty(){
+    let random = Math.random();
+    if (random < 0.5){
+        return { type: "Casco", points: 1 };  // -1 ponto
+    } else {
+        return { type: "Bomba", points: 2 };  // -2 pontos
+    }
+}
+
 async function playRaceEngine(character1, character2){
     for (let round = 1; round <= 5; round ++){
         console.log(`🔄 Rodada ${round} \n`);
@@ -110,14 +120,14 @@ async function playRaceEngine(character1, character2){
 
             await logRollResult(
                 character1.name, 
-                "velocity", 
+                "velocidade", 
                 diceResult1, 
                 character1.velocity
             );
 
             await logRollResult(
                 character2.name, 
-                "velocity", 
+                "velocidade", 
                 diceResult2, 
                 character2.velocity
             );
@@ -131,14 +141,14 @@ async function playRaceEngine(character1, character2){
             
             await logRollResult(
                 character1.name, 
-                "ability", 
+                "manobrabilidade", 
                 diceResult1, 
                 character1.ability
             );
             
             await logRollResult(
                 character2.name, 
-                "ability", 
+                "manobrabilidade", 
                 diceResult2, 
                 character2.ability
             );
@@ -149,40 +159,45 @@ async function playRaceEngine(character1, character2){
             let powerResult1 = diceResult1 + character1.power;
             let powerResult2 = diceResult2 + character2.power;
 
-            console.log(`${character1.name} confrontou com ${character2.name}!🥊`);
+            console.log(`${character1.name} confrontou com ${character2.name}!🥊 \n`);
 
             await logRollResult(
                 character1.name, 
-                "power", 
+                "poder", 
                 diceResult1, 
                 character1.power
             );
 
             await logRollResult(
                 character2.name, 
-                "power", 
+                "poder", 
                 diceResult2, 
                 character2.power
             );
-
-            character2.score -= powerResult1 > powerResult2 && character2.score > 0 ? 1 : 0; // jogador 1 ganha a rodada, jogador 2 perde um ponto se tiver pontos para perder
-            character1.score -= powerResult2 > powerResult1 && character1.score > 0 ? 1 : 0; 
-
-            console.log(powerResult1 === powerResult2 ? "Confronto empatado! Ninguém ganha ou perde pontos. \n" : "");
             
-            // if(powerResult1 > powerResult2){
-            //     if (character2.score > 0){ // só pode perder pontos se tiver pontos para perder
-            //         character2.score--; // jogador 1 ganha a rodada, jogador 2 perde um ponto
-            //     }
-            // }
-            // if(powerResult2 > powerResult1){
-            //     if (character1.score > 0){ 
-            //         character1.score--; 
-            //     }
-            // }
-            // if(powerResult1 === powerResult2){
-            //     console.log("Empate no confronto! Ninguém ganha ou perde pontos. \n");
-            // }
+            if(powerResult1 > powerResult2){
+                let penalty = await getRandomPenalty();
+                console.log(`${character1.name} venceu o confronto e ganhou um turbo! +1 ponto 🚀 \n`);
+                character1.score++; // turbo do vencedor
+                
+                let penaltyAmount = Math.min(penalty.points, character2.score);
+                character2.score -= penaltyAmount;
+                console.log(`${character2.name} levou ${penalty.type}! Perdeu ${penaltyAmount} ponto(s) ☠️ \n`);
+            } else if(powerResult2 > powerResult1){
+                let penalty = await getRandomPenalty();
+                console.log(`${character2.name} venceu o confronto e ganhou um turbo! +1 ponto 🚀 \n`);
+                character2.score++; // turbo do vencedor
+                
+                let penaltyAmount = Math.min(penalty.points, character1.score);
+                character1.score -= penaltyAmount;
+                console.log(`${character1.name} levou ${penalty.type}! Perdeu ${penaltyAmount} ponto(s) ☠️ \n`);
+            } else {
+                console.log("Empate no confronto! Ninguém ganha ou perde pontos. \n");
+            }
+            // character2.score -= powerResult1 > powerResult2 && character2.score > 0 ? 1 : 0; // jogador 1 ganha a rodada, jogador 2 perde um ponto se tiver pontos para perder
+            // character1.score -= powerResult2 > powerResult1 && character1.score > 0 ? 1 : 0; 
+
+            // console.log(powerResult1 === powerResult2 ? "Confronto empatado! Ninguém ganha ou perde pontos. \n" : "");
         }
 
         // verificando o vencedor da rodada
@@ -198,6 +213,21 @@ async function playRaceEngine(character1, character2){
     }
 }
 
+
+async function declareWinner(character1, character2){
+    console.log("Resultado final:");
+    console.log(`${character1.name}: ${character1.score} ponto(s)`);
+    console.log(`${character2.name}: ${character2.score} ponto(s)`);
+    
+    if (character1.score > character2.score)
+        console.log(`\n🏆 ${character1.name} venceu a corrida! Parabéns!`);
+    else if (character2.score > character1.score)
+        console.log(`\n🏆 ${character2.name} venceu a corrida! Parabéns!`);
+    else
+        console.log("\nA corrida terminou empatada!");
+    
+}
+
 // função autoinvocada para iniciar o jogo
 (async function main(){
     const {player1Random, player2Random} = await getRandomPlayer(); // espera a função de sorteio dos jogadores ser concluída para poder ser executada
@@ -205,4 +235,6 @@ async function playRaceEngine(character1, character2){
     console.log(`🏁🚨 Corrida entre ${player1Random.name} e ${player2Random.name} começando... \n`);
     
     await playRaceEngine(player1Random, player2Random); // esperando a função de corrida ser concluída para poder ser executada
+
+    await declareWinner(player1Random, player2Random); // esperando a função de declaração do vencedor ser concluída para poder ser executada
 })();
